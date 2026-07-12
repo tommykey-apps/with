@@ -9,6 +9,16 @@ import * as path from "node:path";
 import * as readline from "node:readline/promises";
 import { z } from "zod";
 
+const BANNER = `
+██     ██ ██ ████████ ██   ██
+██     ██ ██    ██    ██   ██
+██  █  ██ ██    ██    ███████
+██ ███ ██ ██    ██    ██   ██
+ ███ ███  ██    ██    ██   ██
+`;
+
+console.log(`\x1b[38;5;205m${BANNER}\x1b[0m`);
+
 const rl = readline.createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -98,9 +108,13 @@ const q = query({
         tools: [todoScan],
       }),
     },
-    allowedTools: ["mcp__helper__todo_scan"],
     includePartialMessages: true,
+    // allowedToolsでの自動承認はcanUseToolを素通りしてしまい
+    // CLAUDE_SDK_CAN_USE_TOOL_SHADOWED警告が出るため、ここで一括判断する
     canUseTool: async (toolName, input, { title }) => {
+      if (toolName === "mcp__helper__todo_scan") {
+        return { behavior: "allow", updatedInput: input };
+      }
       const promptText =
         title ?? `${toolName} ${JSON.stringify(input).slice(0, 120)}`;
       const answer = await rl.question(
